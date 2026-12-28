@@ -211,10 +211,12 @@ void kGolfPose::detectedPerson(Mat inputImg, float threshold, Rect& outRec, Poin
 					
 		}
 	}
-    for (const auto& box : people) {
-        if (box != outRec && (box & outRec).area()>0) {
-            if(!m_v4Occlusion) {outRec=Rect();m_failureReason="person_overlap";return;}
-            cout<<"AUDIT overlapping_person_boxes"<<endl;
+    const auto golfer = std::find(people.cbegin(), people.cend(), outRec);
+    for (auto it = people.cbegin(); it != people.cend(); ++it) {
+        if (it != golfer && (*it & outRec).area() > 0) {
+            outRec = Rect();
+            m_failureReason = "person_overlap";
+            return;
         }
     }
 }
