@@ -2017,9 +2017,14 @@ int kGolfPose::estimationImpactSide()
     cout<<"AUDIT stable_change "<<countNonZero(out>200)<<endl;
     if(countNonZero(out>200)<=13) {m_failureReason="stable_verification";return -1;}
     m_impactIdx=decision;
-    int output=m_v4Temporal?hit::eventOnset(change,decision,5):decision;
-    cout<<"AUDIT onset_candidate "<<output<<endl;
-    return output;
+    if(!m_v4Temporal) return decision;
+    calBGS();
+    clusteringFixed();
+    vector<int> heights(m_resultsNum+1,-1);
+    for(int i=1;i<m_resultsNum;++i) {
+        if(!m_results[i].ckSkipEndPoint) heights[i]=m_results[i].endP.y;
+    }
+    return hit::refine(decision,heights);
 }
 
 
@@ -2358,7 +2363,14 @@ bool kGolfPose::calBGS()
 
 	for (int u = 1; u < totalImgNumMember; u++)
 	{
-		m_results[u].curBGSImg = Mat(m_ballRegionEx.height, m_ballRegionEx.width, CV_8UC1, Scalar(0));
+		auto& r = m_results[u];
+		if ((m_impactIdx >= 0 && std::abs(u - m_impactIdx) > 4) ||
+			r.preGrayImg.empty() || r.curGrayImg.empty() || r.fuGrayImg.empty())
+		{
+			r.curBGSImg.release();
+			continue;
+		}
+		r.curBGSImg = Mat(m_ballRegionEx.height, m_ballRegionEx.width, CV_8UC1, Scalar(0));
 
 		m_results[u].m_preGrayBlurROIImg = m_results[u].preGrayImg(m_ballRegionEx).clone();
 		cv::blur(m_results[u].m_preGrayBlurROIImg, m_results[u].m_preGrayBlurROIImg, Size(5, 5));
@@ -2371,11 +2383,10 @@ bool kGolfPose::calBGS()
 	//waitKey(0);
 
 
-	cout << "ckeck point 2" << endl;
-
 	int a;
 	for (a = 1; a < totalImgNumMember; a++)
 	{
+		if (m_results[a].curBGSImg.empty()) continue;
 		//cv::imshow("ori ", m_results[a].m_curGrayBlurROIImg);
 		Mat preBGS;
 		Ptr<BackgroundSubtractorMOG2> BGSPre;
