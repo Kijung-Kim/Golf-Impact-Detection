@@ -390,9 +390,11 @@ bool kGolfPose::findBallPosition()
         if(b.size<=0) continue;
         if(m_v4Occlusion && !m_otherPersonMask.empty() && m_otherPersonMask.at<uchar>(b.y,b.x)>0) continue;
         // 개선버전 4
+        const double sigma=40.0/b.size;
+        const double peak=1.0/(2.0*CV_PI*sigma*sigma);
         for(int y=0;y<vote.rows;++y) for(int x=0;x<vote.cols;++x) {
             double dx=x+m_ballRegion.x-b.x,dy=y+m_ballRegion.y-b.y;
-            vote.at<double>(y,x)+=hit::unitPeakVote(dx,dy,b.size);
+            vote.at<double>(y,x)+=peak*hit::unitPeakVote(dx,dy,b.size);
         }
         ++count;
     }
