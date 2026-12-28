@@ -2007,7 +2007,7 @@ int kGolfPose::estimationImpactSide()
         m_results[i].localImpactBGSCount=change[i];
     }
     // 개선버전 4
-    auto decision=hit::selectCandidate(change,motion,5,m_resultsNum-6,m_v4Temporal);
+    auto decision=hit::selectCandidate(change,motion,5,m_resultsNum-6);
     cout<<"AUDIT joint_candidate "<<decision<<endl;
     if(decision<0) {m_failureReason="no_joint_candidate";return -1;}
     // 개선버전 4
