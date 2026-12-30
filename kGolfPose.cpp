@@ -401,24 +401,6 @@ bool kGolfPose::findBallPosition()
         ++count;
     }
     if(!count) {m_failureReason="no_ball_candidates";return false;}
-    if(m_v4Ball) {
-        int anchor=1;
-        for(int i=2;i<=m_resultsNum;++i) if(m_results[i].flowEnergySum>m_results[anchor].flowEnergySum) anchor=i;
-        int ia=std::max(0,anchor-7),ib=std::max(0,anchor-6),ic=std::max(0,anchor-5);
-        Mat a=m_results[ia].curImg,b=m_results[ib].curImg,c=m_results[ic].curImg;
-        if(!a.empty() && !b.empty() && !c.empty()) {
-            Mat lo,hi,tmp,reference,opened,contrast;
-            cv::min(a,b,lo);cv::max(a,b,hi);cv::min(hi,c,tmp);cv::max(lo,tmp,reference);
-            morphologyEx(reference,opened,MORPH_OPEN,getStructuringElement(MORPH_ELLIPSE,Size(3,3)));
-            morphologyEx(opened,contrast,MORPH_TOPHAT,getStructuringElement(MORPH_ELLIPSE,Size(19,19)));
-            Mat channels[3],appearance;split(contrast,channels);
-            cv::max(channels[0],channels[1],appearance);cv::max(appearance,channels[2],appearance);
-            Mat appearance64;appearance.convertTo(appearance64,CV_64FC1);
-            Mat supported=vote.mul(appearance64);double supportMax=0;minMaxLoc(supported,nullptr,&supportMax);
-            if(supportMax>0) vote=supported;
-            cout<<"AUDIT appearance_reference "<<ia<<" "<<ib<<" "<<ic<<endl;
-        }
-    }
     if(m_v4Occlusion && !m_otherPersonMask.empty()) vote.setTo(0,m_otherPersonMask(m_ballRegion));
     Point peak;double maxVote=0;minMaxLoc(vote,nullptr,&maxVote,nullptr,&peak);
     if(maxVote<=0) {m_failureReason="no_visible_ball_candidates";return false;}
